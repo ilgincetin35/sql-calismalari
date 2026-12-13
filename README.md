@@ -72,8 +72,14 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 ### BETWEEN (harflerle) ⭐ önemli soru
 - Harflerde `between` alfabetik sıraya göre karşılaştırır ve `%` burada joker karakter **değildir**.
 - `Ad between "c%" and "m%"` → C ile başlayan adlar gelir ama **M ile başlayanlar gelmez** (çünkü "Mehmet" > "m%"). Yani ilk harf dahil, ikinci harf dahil değil gibi davranır.
-- M'leri de almak için bir sonraki harfi yaz: `Ad between "c" and "n"` (sadece tek başına "N" adı da gelir).
-- Tersi: `not between`.
+- Doğrusu: adın sadece ilk harfini `substr` ile alıp karşılaştırmak:
+  ```sql
+  where substr(Ad, 1, 1) between "c" and "m"       -- C'den M'ye (M dahil)
+  where substr(Ad, 1, 1) not between "c" and "m"   -- tersi
+  ```
+
+### Yorum satırları
+- MySQL'de `--` işaretinden sonra **boşluk** olmalı: `-- not` ✅ · `--not` ❌ (hata verir).
 
 ### MIN / MAX ve alt sorgu
 - `max()` en büyük, `min()` en küçük değeri verir. İkisi aynı sorguda kullanılabilir:
