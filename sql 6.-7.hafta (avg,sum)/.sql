@@ -1,0 +1,15 @@
+-- Round
+-- round(sayi) sayiyi yuvarl(ar round(sayi,1) virgülden sonra bir basamağı örn sayı 33,1234se round(sayi)=30 
+-- round(sayi,2)=33,12 round(sayi,3)=33,123
+--lIMIT
+-- limit(5) ilk beşi getirir
+-- limit(2,1) 2 satır atla 1 tane getir
+-- limit (3,4) 3 kayıt atla 4 tane getir
+-- AVG
+-- avg aritmetik ortalama alır
+!NOTE!:where kısmına sum,avg,max doğrudan kullanamazsın iç içe sorgu olması gerekir
+--between 2 and 3 diyince sınır değerler de dahildir
+-- 6.hafta 33.soru,41.soru ve substr tekrarı
+--SUBSTR(metin_veya_sutun, baslangic, uzunluk)
+--SUBSTR('İzmir', 1, 3) 'İzm' (1. harften başla, 3 karakter al)
+--
