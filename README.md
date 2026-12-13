@@ -5,11 +5,13 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 | Klasör | Konular |
 |---|---|
 | `sql 6.-7.hafta (avg,sum)` | ROUND, LIMIT, AVG, SUM, BETWEEN, SUBSTR |
-| `sql 8.hafta` | Alt sorgular (subquery), COUNT, birden fazla tabloyu birleştirme, GROUP BY |
+| `sql 8.hafta` | CONCAT, ORDER BY, IN / NOT IN, LIKE, BETWEEN, MIN / MAX, alt sorgular, birden fazla tabloyu birleştirme |
 
 ---
 
 ## Notlarım
+
+## 6.-7. hafta
 
 ### ROUND
 - `round(sayi)` sayıyı tam sayıya yuvarlar → `round(33.1234)` = `33`
@@ -21,20 +23,64 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 - `limit 2, 1` → 2 kayıt atla, 1 tane getir
 - `limit 3, 4` → 3 kayıt atla, 4 tane getir
 
-### AVG / SUM / MAX
-- `avg()` aritmetik ortalamayı alır, `sum()` toplar, `max()` en büyük değeri verir.
-- ⚠️ `WHERE` içinde `sum`, `avg`, `max` doğrudan kullanılamaz; **iç içe sorgu** gerekir:
-  ```sql
-  select * from filmler
-  where Tarih = (select max(Tarih) from filmler);
-  ```
+### AVG / SUM
+- `avg()` aritmetik ortalamayı alır, `sum()` toplar.
+- ⚠️ `WHERE` içinde `sum`, `avg`, `max` doğrudan kullanılamaz; **iç içe sorgu** gerekir (aşağıda MIN / MAX'a bak).
 
-### BETWEEN
+### BETWEEN (sayılarla)
 - `between 2 and 3` dediğinde sınır değerler (**2 ve 3**) de dahildir.
 
 ### SUBSTR
 - `SUBSTR(metin_veya_sutun, baslangic, uzunluk)`
 - `SUBSTR('İzmir', 1, 3)` → `'İzm'` (1. harften başla, 3 karakter al)
+
+## 8. hafta
+
+### CONCAT ve AS (takma ad)
+- `concat()` farklı sütunları tek bir metinde birleştirir; `as` ile sonuç sütununa isim verilir.
+  ```sql
+  select concat(Ad, " ", Soyad) as oyuncu_ad_soyad
+  from oyuncular;
+  ```
+- İki tabloda aynı isimli sütun varsa (`filmler.Ad`, `turler.Ad`) `as film_adi`, `as tur_adi` diye ayırmak sonucu okunur yapar.
+
+### ORDER BY
+- `asc` → artan (A'dan Z'ye, küçükten büyüğe). Varsayılan budur, yazmasan da olur.
+- `desc` → azalan (Z'den A'ya, büyükten küçüğe).
+- Birden fazla sütun yazılabilir: `order by Ad, Soyad` → önce ada, ad aynıysa soyada göre sıralar.
+
+### IN / NOT IN ve "eşit değil"
+- Birçok `or` yerine `in` kullanılabilir:
+  ```sql
+  where Ad = "Dram" or Ad = "Komedi"
+  where Ad in ("Dram", "Komedi")        -- aynı sonuç
+  ```
+- "Dram olmayanlar" için 4 yol da aynı işi yapar:
+  `Ad != "Dram"` · `Ad <> "Dram"` · `not Ad = "Dram"` · `Ad not in ("Dram")`
+- MySQL'de metin karşılaştırması genelde büyük/küçük harfe duyarsızdır: `"dram"` = `"Dram"`.
+
+### LIKE
+- `%` → herhangi sayıda karakter.
+- `like "c%"` → C ile **başlayan**
+- `like "%ol%"` → içinde "ol" **geçen**
+- (`like "%a"` → a ile **biten**)
+
+### BETWEEN (harflerle) ⭐ önemli soru
+- Harflerde `between` alfabetik sıraya göre karşılaştırır ve `%` burada joker karakter **değildir**.
+- `Ad between "c%" and "m%"` → C ile başlayan adlar gelir ama **M ile başlayanlar gelmez** (çünkü "Mehmet" > "m%"). Yani ilk harf dahil, ikinci harf dahil değil gibi davranır.
+- M'leri de almak için bir sonraki harfi yaz: `Ad between "c" and "n"` (sadece tek başına "N" adı da gelir).
+- Tersi: `not between`.
+
+### MIN / MAX ve alt sorgu
+- `max()` en büyük, `min()` en küçük değeri verir. İkisi aynı sorguda kullanılabilir:
+  ```sql
+  select max(Tarih) as en_yeni, min(Tarih) as en_eski from filmler;
+  ```
+- En yüksek puanlı filmin **tüm bilgileri** için alt sorgu gerekir (`where IMDB_Puan = max(...)` yazılamaz):
+  ```sql
+  select * from filmler
+  where IMDB_Puan = (select max(IMDB_Puan) from filmler);
+  ```
 
 ### COUNT + GROUP BY
 - `count()` gibi bir toplama fonksiyonunun yanında normal sütunlar da seçiliyorsa, o sütunlar **`GROUP BY`** içine yazılmalı. Yoksa MySQL ya hata verir ya da tüm satırları tek satırda toplar.
@@ -48,5 +94,13 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
   ```
 
 ### Birden fazla tabloyu birleştirme
-- `from tablo1, tablo2, ara_tablo` yazıp `where` içinde ID'leri eşleştirerek tablolar bağlanır:
-  `oyuncu_film.Film_ID = filmler.Film_ID and oyuncu_film.Oyuncu_ID = oyuncular.Oyuncu_ID`
+- Filmler ↔ oyuncular ve filmler ↔ türler doğrudan değil, **ara tablolar** (`oyuncu_film`, `film_tur`) üzerinden bağlı.
+- `from` içine tüm tabloları yazıp `where` içinde ID'leri eşleştirerek bağlanır:
+  ```sql
+  select filmler.Ad as film_adi, turler.Ad as tur_adi
+  from filmler, turler, film_tur
+  where film_tur.Film_ID = filmler.Film_ID
+    and film_tur.Tur_ID  = turler.Tur_ID;
+  ```
+- Ara tablonun her iki ID'sini de eşleştirmeyi unutma; biri eksik kalırsa her satır her satırla eşleşir ve sonuç gereksiz büyür.
+- Ek koşullar (`and turler.Ad in (...)`, `and Ad = "Tom"`) bu eşleştirmelerin yanına `and` ile eklenir.
