@@ -15,13 +15,14 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 
 ### ROUND
 - `round(sayi)` sayıyı tam sayıya yuvarlar → `round(33.1234)` = `33`
-- `round(sayi, 1)` virgülden sonra 1 basamak bırakır
+- `round(sayi, 1)` virgülden sonra 1 basamak bırakır → `33.1`
 - `round(sayi, 2)` = `33.12`, `round(sayi, 3)` = `33.123`
 
 ### LIMIT
 - `limit 5` → ilk 5 kaydı getirir
 - `limit 2, 1` → 2 kayıt atla, 1 tane getir
 - `limit 3, 4` → 3 kayıt atla, 4 tane getir
+- İlk sayı: kaç kayıt atlanacak, ikinci sayı: kaç kayıt getirilecek.
 
 ### AVG / SUM
 - `avg()` aritmetik ortalamayı alır, `sum()` toplar.
@@ -33,6 +34,9 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 ### SUBSTR
 - `SUBSTR(metin_veya_sutun, baslangic, uzunluk)`
 - `SUBSTR('İzmir', 1, 3)` → `'İzm'` (1. harften başla, 3 karakter al)
+
+### Tekrar et
+- 6. hafta 33. soru, 41. soru ve SUBSTR tekrarı
 
 ## 8. hafta
 
