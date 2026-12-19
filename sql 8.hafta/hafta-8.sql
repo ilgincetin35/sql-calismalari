@@ -1,4 +1,3 @@
--- Active: 1796565495272@@localhost@8889@sinema
 -- Tüm filmleri sorgulayınız.
 select *
 from filmler;
