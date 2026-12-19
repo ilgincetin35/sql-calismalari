@@ -5,7 +5,7 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 | Klasör | Konular |
 |---|---|
 | `sql 6.-7.hafta (avg,sum)` | ROUND, LIMIT, AVG, SUM, BETWEEN, SUBSTR |
-| `sql 8.hafta` | CONCAT, ORDER BY, IN / NOT IN, LIKE, BETWEEN, MIN / MAX, alt sorgular, birden fazla tabloyu birleştirme |
+| `sql 8.hafta` | CONCAT, ORDER BY, IN / NOT IN, LIKE, BETWEEN, MIN / MAX, AVG, COUNT, GROUP BY, DISTINCT, alt sorgular, birden fazla tabloyu birleştirme |
 
 ---
 
@@ -92,15 +92,53 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
   where IMDB_Puan = (select max(IMDB_Puan) from filmler);
   ```
 
-### COUNT + GROUP BY
-- `count()` gibi bir toplama fonksiyonunun yanında normal sütunlar da seçiliyorsa, o sütunlar **`GROUP BY`** içine yazılmalı. Yoksa MySQL ya hata verir ya da tüm satırları tek satırda toplar.
+### AVG + ROUND
+- Ortalamayı yuvarlamak için iki fonksiyon iç içe yazılır:
   ```sql
-  select filmler.Ad, filmler.Tarih, count(oyuncu_film.Oyuncu_ID) as oyuncu_sayisi
-  from filmler, oyuncu_film
-  where oyuncu_film.Film_ID = filmler.Film_ID
-    and filmler.Tarih = (select max(Tarih) from filmler)
-  group by filmler.Film_ID, filmler.Ad, filmler.Tarih
-  order by oyuncu_sayisi;
+  select round(avg(IMDB_Puan))    from filmler;   -- tam sayı
+  select round(avg(IMDB_Puan), 1) from filmler;   -- virgülden sonra 1 hane
+  ```
+- Ortalamanın altındaki/üstündeki filmler için yine **alt sorgu** gerekir:
+  ```sql
+  select * from filmler
+  where IMDB_Puan < (select avg(IMDB_Puan) from filmler)
+  order by IMDB_Puan desc;
+  ```
+- Soruda "virgülden sonra kaç hane" istendiğine dikkat et, `round(..., 1)` ile `round(..., 2)` farklı sonuç verir.
+
+### COUNT
+- `count(sütun)` → kaç satır olduğunu sayar: `select count(Oyuncu_ID) from oyuncular;`
+- `where` ile birlikte: "2010'dan sonra kaç film var?" → `select count(Film_ID) from filmler where Tarih > 2010;`
+
+### GROUP BY ⭐ "her ... için kaç / ortalama" soruları
+- Soruda **"her türde", "her oyuncu", "her yıl"** geçiyorsa → `group by` gerekir. Gruplanan sütun "her"den sonra gelen şeydir.
+  ```sql
+  -- Her yıl kaç film yapılmış?
+  select Tarih, count(Film_ID)
+  from filmler
+  group by Tarih
+  order by Tarih;
+  ```
+- `count()` / `avg()` yanında normal bir sütun da seçiliyorsa o sütun **`group by`** içinde olmalı. Yoksa MySQL ya hata verir ya da tüm satırları tek satırda toplar.
+- Gruplarken **ID'ye göre** gruplamak daha güvenli (`group by turler.Tur_ID`); iki farklı oyuncunun adı aynı olabilir ama ID'leri aynı olamaz.
+- Takma adı `order by` içinde kullanabilirsin: `count(...) as sayi ... order by sayi desc`.
+
+### DISTINCT ⭐ önemli
+- `distinct` aynı değeri **bir kez** sayar.
+- "Her oyuncunun oynadığı **tür** sayısı": Tom Hanks'in 3 dram filmi varsa `count(Tur_ID)` dram'ı 3 kez sayar; `count(distinct Tur_ID)` 1 kez sayar.
+  ```sql
+  select concat(Ad, " ", Soyad) as oyuncu, count(distinct turler.Tur_ID) as sayi
+  ...
+  group by oyuncular.Oyuncu_ID;
+  ```
+- Aynı durum "her türde kaç oyuncu" için de geçerli: bir oyuncu aynı türde 2 filmde oynadıysa `distinct` olmadan 2 kez sayılır.
+- Kısaca: **birden fazla tabloyu birleştirip sayıyorsan, aynı şeyi iki kez sayıyor musun diye kontrol et.**
+
+### İki alt sorgunun farkı
+- "Dram türündeki en yeni ve en eski film arasında kaç yıl var?" → iki alt sorgu birbirinden çıkarılabilir:
+  ```sql
+  select (select max(Tarih) from ... where turler.Ad = "Dram")
+       - (select min(Tarih) from ... where turler.Ad = "Dram") as yil_farki;
   ```
 
 ### Birden fazla tabloyu birleştirme
