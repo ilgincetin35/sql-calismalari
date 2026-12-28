@@ -55,5 +55,5 @@ where personel.birim_kodu=birim.birim_kodu and birim_ad="muhasebe";
 select personel.ad,extract(year from now())-extract(year from personel.dogum_tarihi)
 from personel,meslekler
 where personel.meslek_kodu=meslekler.meslek_kodu and meslek_ad="muhasebeci";
-
+--14,15,16,17.soru ve alter falan var diğer sorularda
 

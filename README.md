@@ -6,6 +6,8 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 |---|---|
 | `sql 6.-7.hafta (avg,sum)` | ROUND, LIMIT, AVG, SUM, BETWEEN, SUBSTR |
 | `sql 8.hafta` | CONCAT, ORDER BY, IN / NOT IN, LIKE, BETWEEN, MIN / MAX, AVG, COUNT, GROUP BY, DISTINCT, alt sorgular, birden fazla tabloyu birleştirme |
+| `sql 9.hafta` | NOW(), EXTRACT (yıl), yaş hesabı, DATEDIFF, DAYNAME, tarihten ortalama yaş (GROUP BY) |
+| `sql 10.hafta` | COUNT + GROUP BY (ONLY_FULL_GROUP_BY), ORDER BY + LIMIT 1, EXTRACT (ay / gün), LIKE ile tarih filtresi (`_`), CONCAT ile metin ekleme |
 
 ---
 
@@ -152,3 +154,65 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
   ```
 - Ara tablonun her iki ID'sini de eşleştirmeyi unutma; biri eksik kalırsa her satır her satırla eşleşir ve sonuç gereksiz büyür.
 - Ek koşullar (`and turler.Ad in (...)`, `and Ad = "Tom"`) bu eşleştirmelerin yanına `and` ile eklenir.
+
+## 9. hafta
+
+### NOW() ve yaş hesabı
+- `now()` şu anki tarihi verir (`CURRENT_TIMESTAMP` aynı işi yapar).
+- Yaş = bu yıl − doğum yılı:
+  ```sql
+  select ad, extract(year from now()) - extract(year from dogum_tarihi) as yas
+  from personel;
+  ```
+- Ortalama yaş için hesaplanan yaş ifadesi `avg()` içine yazılır, sonra `round()` ile yuvarlanır: `round(avg(...))`.
+- Her birim / meslek için ortalama yaş: aynı sorguya `group by birim.birim_kodu` (veya `meslekler.meslek_kodu`) eklenir.
+
+### DATEDIFF
+- `datediff(tarih1, tarih2)` iki tarih arasındaki farkı **gün** cinsinden verir.
+- ⚠️ Yaş için kullanılmaz; yıl farkı için `extract(year ...)` çıkarması yapılır.
+
+### DAYNAME (haftanın günü)
+- `dayname(tarih)` günün adını verir. Türkçe yazması için önce:
+  ```sql
+  set lc_time_names = "tr_TR";
+  ```
+
+### Min / max yaş
+- En genç: `min(yaş ifadesi)`, en yaşlı: `max(yaş ifadesi)`.
+- İkisinin farkı iki alt sorguyla bulunur: `(select max(...) from personel) - (select min(...) from personel)`.
+
+## 10. hafta
+
+### COUNT + GROUP BY ve ONLY_FULL_GROUP_BY
+- `count(sütun)` gruptaki kayıt sayısını verir; "her X için" için `group by` kullanılır.
+- `group by`'da olmayan ve toplama fonksiyonunda da olmayan bir sütun seçilirse MySQL hata verir (`ONLY_FULL_GROUP_BY`).
+  - Çözüm: sütunu `group by`'a ekle → `group by ders.ders_kodu, ders.ders_adi`.
+
+### ORDER BY + LIMIT 1 ile tek kayıt
+- `order by dogum_tarihi desc limit 1` → en genç kişiyi verir.
+- ⚠️ Aynı tarihte birden fazla kişi varsa `limit 1` sadece **birini** getirir. Hepsi için alt sorgu kullan:
+  ```sql
+  select * from ogrenci
+  where dogum_tarihi = (select max(dogum_tarihi) from ogrenci);
+  ```
+
+### EXTRACT ile ay ve gün
+- `extract(month from tarih)`, `extract(day from tarih)` ile ay ve gün alınır.
+- `where` içinde doğrudan kullanılabilir; alt sorguya gerek yoktur:
+  ```sql
+  where extract(month from dogum_tarihi) = 4     -- Nisan doğanlar
+  ```
+
+### LIKE ile tarih filtresi (`_`)
+- `_` **tek** karakter demektir (`%` ise herhangi sayıda karakter).
+- Tarih `YYYY-MM-DD` formatında saklanıyorsa ay 6-7. karakterdedir:
+  ```sql
+  where dogum_tarihi like "_____04%"   -- 5 tane _ , sonra 04 → Nisan
+  ```
+
+### DATEDIFF ile gün farkı
+- İki kişinin doğum tarihi farkı kaç gün: `datediff(tarih1, tarih2)`. Sonuç **gün** olur.
+
+### CONCAT ile sayıya metin ekleme
+- `concat(sayi, " puan")` sonucu metin yapar: `52 puan`.
+- Boşluklu takma ad tırnakla yazılır: `count(...) as "öğrenci sayısı"`.
