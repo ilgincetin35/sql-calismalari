@@ -8,6 +8,7 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 | `sql 8.hafta` | CONCAT, ORDER BY, IN / NOT IN, LIKE, BETWEEN, MIN / MAX, AVG, COUNT, GROUP BY, DISTINCT, alt sorgular, birden fazla tabloyu birleştirme |
 | `sql 9.hafta` | NOW(), EXTRACT (yıl), yaş hesabı, DATEDIFF, DAYNAME, tarihten ortalama yaş (GROUP BY) |
 | `sql 10.hafta` | COUNT + GROUP BY (ONLY_FULL_GROUP_BY), ORDER BY + LIMIT 1, EXTRACT (ay / gün), LIKE ile tarih filtresi (`_`), CONCAT ile metin ekleme |
+| `sql 11.hafta` | DDL (CREATE, ALTER, DROP, TRUNCATE, RENAME) ve DML (INSERT, UPDATE, DELETE) komutları |
 
 ---
 
@@ -216,3 +217,43 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 ### CONCAT ile sayıya metin ekleme
 - `concat(sayi, " puan")` sonucu metin yapar: `52 puan`.
 - Boşluklu takma ad tırnakla yazılır: `count(...) as "öğrenci sayısı"`.
+
+## 11. hafta
+
+### DDL ve DML nedir?
+- **DDL (Data Definition Language):** Tabloların **yapısını** değiştirir (tablo oluşturma, sütun ekleme, silme). Veriye dokunmaz, tablonun şeklini değiştirir.
+- **DML (Data Manipulation Language):** Tablonun **içindeki verileri** ekler, değiştirir, siler.
+- Not: `select` sorgusu da teknik olarak DML'dir (DQL olarak da anılır); bu haftaki notlarda ağırlık `insert / update / delete` üzerinde.
+
+### DDL komutları
+- `create table` → yeni tablo oluşturur.
+- `alter table` → mevcut tabloda değişiklik yapar (sütun ekle / sil / değiştir).
+  ```sql
+  alter table ogrenci add telefon varchar(15);   -- yeni sütun ekle
+  alter table ogrenci drop yil;                  -- sütunu sil
+  ```
+  - `add` için sütunun tabloda **olmaması** gerekir (zaten varsa hata verir).
+  - `drop` için sütunun tabloda **olması** gerekir (yoksa hata verir).
+- `drop table` → tabloyu **tamamen** siler (yapısı ve verisi gider).
+- `truncate table` → tablonun tüm verisini siler, tablo yapısı kalır.
+- `rename table` → tablo adını değiştirir.
+- ⚠️ DDL komutları geri alınamaz; MySQL'de DDL komutları otomatik commit edilir.
+
+### DML komutları
+- `insert into` → tabloya yeni kayıt ekler:
+  ```sql
+  insert into ogrenci (ogrenci_no, ad, soyad) values (1001, "Damla", "Yılmaz");
+  ```
+- `update` → mevcut kaydı değiştirir. **`where` yazmazsan tüm satırlar güncellenir.**
+  ```sql
+  update ogrenci set soyad = "Demir" where ogrenci_no = 1001;
+  ```
+- `delete from` → kaydı siler. Yine **`where` olmadan tüm satırlar silinir.**
+  ```sql
+  delete from ogrenci where ogrenci_no = 1001;
+  ```
+
+### DELETE / TRUNCATE / DROP farkı
+- `delete` → sadece seçilen satırları siler (`where` ile), tablo yapısı ve sütunlar kalır.
+- `truncate` → tüm satırları siler, `where` kullanılamaz, daha hızlıdır.
+- `drop` → tabloyu yapısıyla birlikte siler.
