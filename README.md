@@ -9,6 +9,7 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 | `sql 9.hafta` | NOW(), EXTRACT (yıl), yaş hesabı, DATEDIFF, DAYNAME, tarihten ortalama yaş (GROUP BY) |
 | `sql 10.hafta` | COUNT + GROUP BY (ONLY_FULL_GROUP_BY), ORDER BY + LIMIT 1, EXTRACT (ay / gün), LIKE ile tarih filtresi (`_`), CONCAT ile metin ekleme |
 | `sql 11.hafta` | DDL (CREATE, ALTER, DROP, TRUNCATE, RENAME) ve DML (INSERT, UPDATE, DELETE) komutları |
+| `sql 12.hafta` | GROUP BY + COUNT, birden fazla tabloda JOIN (where ile), IN, LIKE (`a%`), EXTRACT (yıl / ay), alt sorgu, ROUND + yüzde hesabı, NOT IN, MAX / MIN, yaş aralığı filtresi |
 
 ---
 
@@ -257,3 +258,57 @@ Haftalık SQL (MySQL) çalışmalarım ve notlarım.
 - `delete` → sadece seçilen satırları siler (`where` ile), tablo yapısı ve sütunlar kalır.
 - `truncate` → tüm satırları siler, `where` kullanılamaz, daha hızlıdır.
 - `drop` → tabloyu yapısıyla birlikte siler.
+
+## 12. hafta
+
+### ⭐⭐⭐ Önemli: Yaş aralığı (20-25 yaş)
+- Yaş = bu yıl − doğum yılı. Bu ifade `where` içinde `between` ile filtrelenir:
+  ```sql
+  select *
+  from calisan
+  where extract(year from now()) - extract(year from calisan.dogum_tarihi) between 20 and 25;
+  ```
+- ⚠️ Soruda "yaş" geçtiği için doğum yılı değil, yaşın kendisi (yukarıdaki fark) filtrelenir.
+
+### ⭐⭐ Önemli: Her bölümde en yaşlı çalışan
+- En yaşlı = en **eski** doğum tarihi → `min(dogum_tarihi)`. (En genç için `max` kullanılır.)
+- "Her bölümde" → `group by bolum.bolum_id` zorunlu. Alt sorgu `in` ile birden fazla değer döndüğü için `=` yerine `in` kullan:
+  ```sql
+  select *
+  from calisan
+  where calisan.dogum_tarihi in (select min(calisan.dogum_tarihi)
+                                 from calisan, bolum
+                                 where calisan.bolum_id = bolum.bolum_id
+                                 group by bolum.bolum_id);
+  ```
+
+### ⭐⭐ Önemli: Derin Yılmaz'ın izin gün sayısı
+- İzin gün sayısı = bitiş tarihi − başlangıç tarihi (`datediff`). Sütun adlarını tablodan kontrol et (`izin_bitis` / `izin_baslangic`).
+- Kişi filtresi, çalışan adı ve soyadı ile yapılır: `calisan.calisan_ad = "derin" and calisan.calisan_soyad = "yılmaz"`.
+- ⚠️ Başlangıç ve bitiş gününü de sayıyorsan sonuca `+ 1` eklemen gerekebilir; soruda ne istendiğine bak.
+
+### GROUP BY + COUNT (her ... için)
+- "Her bölümde kaç çalışan" → `count(calisan.calisan_id)` + `group by bolum.bolum_id`.
+- "Her izin türünde kaç çalışan izin almış" → `group by izinler.izin_tur_id`.
+- "Her yıl kaç çalışan izin kullanmış" → `group by extract(year from izinler.izin_baslangic)`.
+
+### Tablo birleştirme (where ile)
+- İki tablo `from calisan, bolum` gibi yazılır, bağlantı `where calisan.bolum_id = bolum.bolum_id` ile kurulur.
+- Üç tablo gerektiğinde ara tablo (`izinler`) ve `izin_tur` de aynı şekilde eşleştirilir.
+
+### ROUND ile yüzde
+- Yüzde = (parça / toplam) × 100. Virgülden sonra kaç hane istendiğine dikkat et:
+  ```sql
+  select round(parca / toplam * 100, 1);   -- virgülden sonra 1 hane
+  ```
+- Parça ve toplam ayrı alt sorgularla bulunur.
+
+### NOT IN ile "kullanmayan" kayıtlar
+- "İzin kullanmayan çalışanlar" → `calisan_id not in (select calisan_id from izinler)`.
+
+### LIKE ile harf filtresi
+- `like "a%"` → A harfiyle başlayan. `count(*)` ile sayısı alınır.
+
+### EXTRACT ile yıl / ay
+- `extract(year from tarih) > 2000` → 21. yüzyıl; `between 1900 and 1999` → 20. yüzyıl.
+- `extract(month from tarih)` ile her ay için gruplama yapılır.
