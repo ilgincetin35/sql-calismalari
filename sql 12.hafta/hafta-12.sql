@@ -79,10 +79,65 @@ from calisan)*100);
 --22. 21. yüzyılda doğan çalışanları sorgulayınız.
 select *
 from calisan 
-where calisan.dogum_tarihi>2000;
+where extract( year from calisan.dogum_tarihi)>2000;
 select *
 from calisan
 where SUBSTRING(calisan.dogum_tarihi,1,2)="20";
-
+--23. 20. yüzyılda doğan çalışanları sorgulayınız.
+select *
+from calisan
+where extract(year from calisan.dogum_tarihi)<2000;
+--24. 21. yüzyılda doğan çalışan sayısını sorgulayınız.
+select count(calisan.calisan_id)
+from calisan
+where extract(year from calisan.dogum_tarihi)>1999;
+--25. 20. yüzyılda doğan çalışan sayısını sorgulayınız.
+select count(calisan.calisan_id)
+from calisan
+where extract(year from calisan.dogum_tarihi) between 1900 and 1999;
+--20 ve 21 yüzyıllarda doğan çalışanların toplam çalışan sayıları içindeki yüzdelik oranlarını bulunuz.
+select round((select count(calisan.calisan_id)
+from calisan
+where extract(year from calisan.dogum_tarihi)<=1999)/(select count(calisan.calisan_id)
+from calisan )*100);
+select round((select count(calisan.calisan_id)
+from calisan
+where extract(year from calisan.dogum_tarihi)>=2000)/(select count(calisan.calisan_id)
+from calisan 
+)*100);
+--!!!27. 20-25 yaş aralığında olan çalışanları sorgulayınız.
+--Teknik Servis bölümde çalışanları sorgulayınız
+select *
+from calisan,bolum
+where calisan.bolum_id=bolum.bolum_id and bolum.bolum_ad="teknik servis";
+--Teknik Servis bölümdeki ortalama yaş nedir? Tam sayı olarak bulunuz.
+select round(avg(extract(year from now())-extract(year from calisan.dogum_tarihi))),bolum.bolum_ad
+from calisan,bolum
+where calisan.bolum_id=bolum.bolum_id and bolum.bolum_ad="teknik servis";
+--2023 yılında izin kullanan çalışan sayısını bulunuz.
+select count(calisan.calisan_id)
+from calisan,izinler
+where calisan.calisan_id=izinler.calisan_id and extract(year from izinler.izin_baslangic)=2023;
+--Her yıl kaç çalışan izin kullanmış sorgulayınız.
+select count(calisan.calisan_id),extract(year from izinler.izin_baslangic)
+from calisan,izinler
+where izinler.calisan_id=calisan.calisan_id
+group by extract(year from izinler.izin_baslangic);
+-- 2025 yılında kullanılan izin türlerini ve sayılarını sorgulayınız.
+select count(*),izin_tur.izin_tur_ad
+from izinler,izin_tur
+where izinler.izin_tur_id=izin_tur.izin_tur_id and extract(year from izinler.izin_baslangic)=2025
+group by izinler.izin_tur_id;
+-- 2025 yılında kullanılan izin türlerini ve sayılarını yüzdelik oransal olarak sorgulayınız.
+select izin_tur.izin_tur_ad,round(count(*)/(select count(*) from izin_tur,izinler where izinler.izin_tur_id=izin_tur.izin_tur_id and extract(year from izinler.izin_baslangic)=2025)*100) as oran
+from izinler,izin_tur
+where izinler.izin_tur_id=izin_tur.izin_tur_id and extract(year from izinler.izin_baslangic)=2025
+group by izinler.izin_tur_id;
+--34.!! Derin Yılmaz’ın kullandığı izin gün sayısını bulunuz.
+--35. Her ay kaç çalışan izin kullanmış sorgulayınız.
+select extract(month from izinler.izin_baslangic) as ay,count(calisan.calisan_id)
+from calisan,izinler
+where calisan.calisan_id=izinler.calisan_id
+group by extract(month from izinler.izin_baslangic);
 
 
